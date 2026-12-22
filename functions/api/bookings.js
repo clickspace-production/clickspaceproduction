@@ -10,11 +10,13 @@ export async function onRequestPost({ request, env }) {
     }
 
     const raw = await request.text();
+
     if (raw.length > 12000) {
       return Response.json({ error: "Request too large" }, { status: 413 });
     }
 
     const data = JSON.parse(raw);
+
     const clean = (v, max) =>
       typeof v === "string" ? v.trim().slice(0, max) : "";
 
@@ -36,6 +38,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const parsed = new Date(date + "T00:00:00Z");
+
     const today = new Date(Date.now() + 19800000)
       .toISOString().slice(0, 10);
 
@@ -47,7 +50,61 @@ export async function onRequestPost({ request, env }) {
       }, { status: 400 });
     }
 
+    // Cloudflare Turnstile Security
+
+    const token = clean(data.turnstile_token, 2048);
+
+    if (!token) {
+      return Response.json({
+        error: "Please complete security verification."
+      }, { status: 400 });
+    }
+
+    if (!env.TURNSTILE_SECRET_KEY) {
+      return Response.json({
+        error: "Security configuration unavailable."
+      }, { status: 503 });
+    }
+
+    const verifyData = new URLSearchParams();
+
+    verifyData.append("secret", env.TURNSTILE_SECRET_KEY);
+    verifyData.append("response", token);
+
+    const ip = request.headers.get("CF-Connecting-IP");
+
+    if (ip) {
+      verifyData.append("remoteip", ip);
+    }
+
+    const verifyResponse = await fetch(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      {
+        method: "POST",
+        body: verifyData
+      }
+    );
+
+    if (!verifyResponse.ok) {
+      return Response.json({
+        error: "Security service unavailable. Please try again."
+      }, { status: 503 });
+    }
+
+    const verification = await verifyResponse.json();
+
+    if (!verification.success ||
+        verification.hostname !== new URL(request.url).hostname) {
+      return Response.json({
+        error: "Security verification failed. Please try again."
+      }, { status: 403 });
+    }
+
+    // Generate Unique Booking ID
+
     const bookingId = "CS-" + crypto.randomUUID().toUpperCase();
+
+    // Save Booking to D1 Database
 
     await env.DB.prepare(`
       INSERT INTO bookings
