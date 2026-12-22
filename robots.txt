@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://clickspaceproduction.pages.dev/sitemap.xml
