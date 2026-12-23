@@ -1,96 +1,32 @@
-export async function onRequestPost({ request, env }) {
-  const reply = (data, status, headers = {}) =>
-    Response.json(data, {
-      status,
-      headers: { "Cache-Control": "no-store", ...headers }
-    });
-
-  try {
-    if (request.headers.get("Origin") !== new URL(request.url).origin)
-      return reply({ error: "Forbidden" }, 403);
-
-    if (!env.ADMIN_PASSWORD_HASH || !env.ADMIN_PASSWORD_SALT ||
-        !env.ADMIN_SESSION_SECRET || !env.TURNSTILE_SECRET_KEY)
-      return reply({ error: "Admin setup incomplete" }, 503);
-
-    if (!request.headers.get("Content-Type")?.includes("application/json"))
-      return reply({ error: "Invalid request" }, 415);
-
-    const raw = await request.text();
-    if (raw.length > 4096)
-      return reply({ error: "Invalid request" }, 400);
-
-    const { password, token } = JSON.parse(raw);
-
-    if (typeof password !== "string" || password.length > 256 ||
-        typeof token !== "string" || token.length > 2048)
-      return reply({ error: "Invalid credentials" }, 401);
-
-    const verification = await fetch(
-      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-      {
-        method: "POST",
-        body: new URLSearchParams({
-          secret: env.TURNSTILE_SECRET_KEY,
-          response: token
-        })
-      }
-    );
-
-    const check = await verification.json();
-
-    if (!check.success ||
-        check.hostname !== new URL(request.url).hostname ||
-        check.action !== "admin_login")
-      return reply({ error: "Verification failed" }, 403);
-
-    const enc = new TextEncoder();
-
-    const key = await crypto.subtle.importKey(
-      "raw", enc.encode(password), "PBKDF2",
-      false, ["deriveBits"]
-    );
-
-    const bits = await crypto.subtle.deriveBits({
-      name: "PBKDF2",
-      salt: enc.encode(env.ADMIN_PASSWORD_SALT),
-      iterations: 600000,
-      hash: "SHA-256"
-    }, key, 256);
-
-    const hash = Array.from(new Uint8Array(bits))
-      .map(b => b.toString(16).padStart(2, "0")).join("");
-
-    const expected = env.ADMIN_PASSWORD_HASH;
-
-    if (expected.length !== hash.length ||
-        !crypto.subtle.timingSafeEqual(
-          enc.encode(hash), enc.encode(expected)
-        ))
-      return reply({ error: "Invalid credentials" }, 401);
-
-    const expires = Math.floor(Date.now() / 1000) + 3600;
-    const payload = ${crypto.randomUUID()}.${expires};
-
-    const signingKey = await crypto.subtle.importKey(
-      "raw", enc.encode(env.ADMIN_SESSION_SECRET),
-      { name: "HMAC", hash: "SHA-256" },
-      false, ["sign"]
-    );
-
-    const signature = await crypto.subtle.sign(
-      "HMAC", signingKey, enc.encode(payload)
-    );
-
-    const signed = Array.from(new Uint8Array(signature))
-      .map(b => b.toString(16).padStart(2, "0")).join("");
-
-    return reply({ success: true }, 200, {
-      "Set-Cookie":
-        __Host-cs_admin=${payload}.${signed}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=3600
-    });
-
-  } catch {
-    return reply({ error: "Login unavailable" }, 500);
-  }
-}
+2026-12-23T15:10:46.87178Z	Cloning repository...
+2026-12-23T15:10:47.552015Z	From https://github.com/clickspace-production/clickspaceproduction
+2026-12-23T15:10:47.552411Z	 * branch            f01f3bb20ca815c97a1806a5bf69899de07489a8 -> FETCH_HEAD
+2026-12-23T15:10:47.552688Z	
+2026-12-23T15:10:47.576281Z	HEAD is now at f01f3bb Create login.js
+2026-12-23T15:10:47.576874Z	
+2026-12-23T15:10:47.65685Z	
+2026-12-23T15:10:47.657463Z	Using v2 root directory strategy
+2026-12-23T15:10:47.678243Z	Success: Finished cloning repository files
+2026-12-23T15:10:49.387971Z	Checking for configuration in a Wrangler configuration file (BETA)
+2026-12-23T15:10:49.388385Z	
+2026-12-23T15:10:49.604441Z	No Wrangler configuration file found. Continuing.
+2026-12-23T15:10:49.604883Z	No build command specified. Skipping build step.
+2026-12-23T15:10:49.605412Z	Found Functions directory at /functions. Uploading.
+2026-12-23T15:10:49.609835Z	 ⛅️ wrangler 3.114.17
+2026-12-23T15:10:49.610064Z	-------------------
+2026-12-23T15:10:50.477781Z	✘ [ERROR] Expected ";" but found "{"
+2026-12-23T15:10:50.478298Z	
+2026-12-23T15:10:50.478475Z	    ../../../buildhome/repo/functions/api/admin/login.js:73:21:
+2026-12-23T15:10:50.478631Z	      73 │     const payload = ${crypto.randomUUID()}.${expires};
+2026-12-23T15:10:50.478773Z	         │                      ^
+2026-12-23T15:10:50.478905Z	         ╵                      ;
+2026-12-23T15:10:50.47902Z	
+2026-12-23T15:10:50.479725Z	
+2026-12-23T15:10:50.560928Z	[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mBuild failed with 1 error:[0m
+2026-12-23T15:10:50.561459Z	
+2026-12-23T15:10:50.56174Z	  ../../../buildhome/repo/functions/api/admin/login.js:73:21: ERROR: Expected ";" but found "{"
+2026-12-23T15:10:50.561967Z	
+2026-12-23T15:10:50.562159Z	
+2026-12-23T15:10:50.5976Z	🪵  Logs were written to "/root/.config/.wrangler/logs/wrangler-2026-12-23_15-10-50_210.log"
+2026-12-23T15:10:50.701791Z	Failed building Pages Functions.
+2026-12-23T15:10:51.45196Z	Failed: generating Pages Functions failed. Check the logs above for more information. If this continues for an unknown reason, contact support: https://cfl.re/3WgEyrH
