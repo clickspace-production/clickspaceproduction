@@ -2,7 +2,10 @@ export async function onRequestPost({ request, env }) {
   const reply = (data, status, headers = {}) =>
     Response.json(data, {
       status,
-      headers: { "Cache-Control": "no-store", ...headers }
+      headers: {
+        "Cache-Control": "no-store",
+        ...headers
+      }
     });
 
   try {
@@ -108,7 +111,12 @@ export async function onRequestPost({ request, env }) {
     });
 
   } catch (error) {
-    console.error("Admin login error:", error.name);
+    console.error(
+      "Admin login error:",
+      error.name,
+      error.message
+    );
+
     return reply({ error: "Login unavailable" }, 500);
   }
 }
