@@ -65,7 +65,7 @@ export async function onRequestPost({ request, env }) {
     const bits = await crypto.subtle.deriveBits({
       name: "PBKDF2",
       salt: enc.encode(env.ADMIN_PASSWORD_SALT),
-      iterations: 600000,
+      iterations: 100000,
       hash: "SHA-256"
     }, key, 256);
 
