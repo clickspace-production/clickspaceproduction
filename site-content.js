@@ -1,0 +1,1 @@
+fetch('/api/content').then(r=>r.json()).then(d=>{for(const e of document.querySelectorAll('[data-edit-text],[data-edit-href]')){const k=e.dataset.editText||e.dataset.editHref;if(typeof d[k]!=='string')continue;if(e.dataset.editText)e.textContent=d[k];else {e.href=d[k];if(e.dataset.contactLabel)e.textContent=d[k].replace(/^tel:|^https:\/\/wa.me\//g,'');}}}).catch(()=>{});
