@@ -45,3 +45,5 @@ form.addEventListener('submit', async e => {
 button.disabled = false;
 document.querySelector('.wedding-book').addEventListener('click', () => {form.elements.service.value = 'Wedding Coverage';});
 document.querySelectorAll('.quote').forEach(a => a.addEventListener('click', () => {form.elements.service.value = 'Wedding Coverage'; form.elements.collection.value = a.dataset.package;}));
+
+fetch('/api/content').then(r=>r.json()).then(d=>{if(d.intro)document.querySelector('.hero .intro').textContent=d.intro;const about=document.querySelector('.about p:not(.eyebrow)');if(d.about&&about)about.textContent=d.about;document.querySelectorAll('.collection-grid article').forEach(a=>{const k=a.querySelector('h4').textContent;if(d[k])a.querySelector('p').textContent=d[k];if(d['price'+k]){const p=document.createElement('p');p.className='price';p.textContent=d['price'+k];a.querySelector('h4').after(p)}})}).catch(()=>{});
