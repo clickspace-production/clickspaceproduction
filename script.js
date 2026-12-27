@@ -27,19 +27,26 @@ form.addEventListener('submit', async e => {
   };
   button.disabled = true;
   button.textContent = 'Submitting…';
-  result.textContent = '';
+  result.textContent = 'Submitting your request securely…';
+  result.dataset.state = 'loading';
   try {
     const response = await fetch('/api/bookings', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
     const data = await response.json();
     if (!response.ok || !data.success || !data.booking_id) throw new Error(data.error || 'Unable to submit booking.');
-    result.textContent = 'Booking request received. Booking ID: ' + data.booking_id + ' | Status: Pending. Please save your booking ID.';
+    result.dataset.state = 'success';
+    result.textContent = 'Request received successfully. Booking ID: ' + data.booking_id + ' · Status: Pending. Our team must confirm availability.';
+    const copy = document.createElement('button'); copy.type='button'; copy.textContent='Copy Booking ID';
+    copy.onclick=async()=>{try{await navigator.clipboard.writeText(data.booking_id);copy.textContent='Copied';}catch{copy.textContent='Select and copy the ID above';}};
+    const contact=document.createElement('a'); contact.href='https://wa.me/917007517658?text='+encodeURIComponent('Hello ClickSpace, I would like to follow up on booking '+data.booking_id); contact.textContent='Follow Up on WhatsApp';
+    result.append(document.createElement('br'),copy,contact);
     form.reset();
   } catch (error) {
+    result.dataset.state = 'error';
     result.textContent = error.message === 'Failed to fetch' ? 'Connection interrupted. Contact ClickSpace before retrying to avoid duplicate requests.' : error.message;
   } finally {
     if (window.turnstile) window.turnstile.reset();
     button.disabled = false;
-    button.textContent = 'Request booking ↗';
+    button.textContent = 'Request Booking ↗';
   }
 });
 button.disabled = false;

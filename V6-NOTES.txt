@@ -1,0 +1,4 @@
+CLICKSPACE V6 — professional finishing
+Upload contents to repository root, including _headers and functions/_middleware.js. No database migration required. Existing D1 binding and secrets unchanged.
+New: policy information pages, footer links, booking success card with copy ID and manual WhatsApp follow-up, WebP logo assets, keyboard focus and reduced motion, security headers, expanded private data export, sitemap.
+Before public launch: approve policy wording, pricing, genuine reviews; verify live links, responsive layout, login, booking, billing, reports and headers. Search Console indexing requires owner access. Export is not a full D1 backup. Use D1 export and Time Travel separately. Automatic WhatsApp/PDF sending needs provider credentials, consent and approved templates; not implemented. Payment, original portfolio and showreel excluded. No claim of full security audit.
