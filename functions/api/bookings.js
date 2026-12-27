@@ -97,11 +97,22 @@ export async function onRequestPost({ request, env }) {
 
     const verification = await verifyResponse.json();
 
-    if (!verification.success ||
-        verification.hostname !== new URL(request.url).hostname || verification.action !== "booking") {
-      return Response.json({
-        error: "Security verification failed. Please try again."
-      }, { status: 403 });
+    if (!verification.success) {
+      const codes = verification["error-codes"] || [];
+      const message = codes.includes("invalid-input-secret") || codes.includes("missing-input-secret")
+        ? "Security configuration error. Please contact the studio."
+        : codes.includes("timeout-or-duplicate")
+        ? "Security token expired. Please retry after verification."
+        : "Security verification failed. Please try again.";
+      console.warn("Booking Turnstile rejected", codes);
+      return Response.json({error: message}, {status:403});
+    }
+    if (verification.hostname !== new URL(request.url).hostname) {
+      return Response.json({error:"Security hostname mismatch. Please contact the studio."},{status:403});
+    }
+    // Accept legacy widgets without an action; reject other named actions.
+    if (verification.action && verification.action !== "booking") {
+      return Response.json({error:"Security action mismatch. Please refresh the page."},{status:403});
     }
 
     // Generate Unique Booking ID
