@@ -12,6 +12,8 @@ const button = form.querySelector('button[type=submit]');
 const result = document.querySelector('#booking-result');
 const today = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);
 form.elements.date.min = today();
+let requestId = crypto.randomUUID();
+let previousDetails = null;
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (button.disabled) return;
@@ -25,6 +27,10 @@ form.addEventListener('submit', async e => {
     budget: d.get('budget'), requirements: (collection ? 'Wedding collection: ' + collection + '\n' : '') + d.get('details'),
     turnstile_token: token
   };
+  const fingerprint = JSON.stringify({...payload, turnstile_token: undefined});
+  if (previousDetails !== null && previousDetails !== fingerprint) requestId = crypto.randomUUID();
+  previousDetails = fingerprint;
+  payload.request_id = requestId;
   button.disabled = true;
   button.textContent = 'Submitting…';
   result.textContent = 'Submitting your request securely…';
@@ -40,9 +46,10 @@ form.addEventListener('submit', async e => {
     const contact=document.createElement('a'); contact.href='https://wa.me/917007517658?text='+encodeURIComponent('Hello ClickSpace, I would like to follow up on booking '+data.booking_id); contact.textContent='Follow Up on WhatsApp';
     result.append(document.createElement('br'),copy,contact);
     form.reset();
+    requestId = crypto.randomUUID(); previousDetails = null;
   } catch (error) {
     result.dataset.state = 'error';
-    result.textContent = error.message === 'Failed to fetch' ? 'Connection interrupted. Contact ClickSpace before retrying to avoid duplicate requests.' : error.message;
+    result.textContent = error.message === 'Failed to fetch' ? 'Connection interrupted. Retry with the same details and security verification.' : error.message;
   } finally {
     if (window.turnstile) window.turnstile.reset();
     button.disabled = false;

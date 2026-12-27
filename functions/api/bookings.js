@@ -16,6 +16,9 @@ export async function onRequestPost({ request, env }) {
     }
 
     const data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return Response.json({error:"Invalid request"},{status:400});
+    const requestId = data.request_id;
+    if (typeof requestId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return Response.json({error:"Refresh the page and try again."},{status:400});
 
     const clean = (v, max) =>
       typeof v === "string" ? v.trim().slice(0, max) : "";
@@ -30,7 +33,8 @@ export async function onRequestPost({ request, env }) {
     const requirements = clean(data.requirements, 2000);
 
     if (!name || !/^(?:\+91)?[6-9]\d{9}$/.test(mobile)
-        || !service || !location
+        || !["Wedding Coverage","Photography","Films & Cinematography","Digital Content","Post-Production","Creative Designing"].includes(service) || !location
+        || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
         || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return Response.json({
         error: "Please enter valid booking details."
@@ -94,7 +98,7 @@ export async function onRequestPost({ request, env }) {
     const verification = await verifyResponse.json();
 
     if (!verification.success ||
-        verification.hostname !== new URL(request.url).hostname) {
+        verification.hostname !== new URL(request.url).hostname || verification.action !== "booking") {
       return Response.json({
         error: "Security verification failed. Please try again."
       }, { status: 403 });
@@ -102,7 +106,7 @@ export async function onRequestPost({ request, env }) {
 
     // Generate Unique Booking ID
 
-    const bookingId = "CS-" + crypto.randomUUID().toUpperCase();
+    const bookingId = "CS-" + requestId.toUpperCase();
 
     // Save Booking to D1 Database
 
@@ -111,10 +115,11 @@ export async function onRequestPost({ request, env }) {
       (booking_id, customer_name, mobile, email,
        service, event_date, location, budget,
        requirements, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending'
+      WHERE NOT EXISTS (SELECT 1 FROM bookings WHERE booking_id = ?)
     `).bind(
       bookingId, name, mobile, email,
-      service, date, location, budget, requirements
+      service, date, location, budget, requirements, bookingId
     ).run();
 
     return Response.json({
