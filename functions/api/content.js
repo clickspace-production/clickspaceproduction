@@ -1,0 +1,1 @@
+export async function onRequestGet({env}){try{const row=await env.DB.prepare("SELECT value FROM studio_content WHERE id=1").first();return Response.json(row?JSON.parse(row.value):{}, {headers:{'Cache-Control':'no-store'}})}catch{return Response.json({}, {headers:{'Cache-Control':'no-store'}})}}
